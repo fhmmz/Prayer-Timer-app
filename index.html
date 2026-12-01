@@ -105,12 +105,31 @@ function julian(y,m,d){if(m<=2){y-=1;m+=12}const A=Math.floor(y/100),B=2-A+Math.
 function sun(jd){const D=jd-2451545,g=fixA(357.529+0.98560028*D),q=fixA(280.459+0.98564736*D),L=fixA(q+1.915*sin(g)+0.02*sin(2*g)),e=23.439-0.00000036*D;
  const RA=fixH(atan2(cos(e)*sin(L),cos(L))/15);let eq=q/15-RA;eq=((eq+12)%24+24)%24-12;return{decl:asin(sin(e)*sin(L)),eq}}
 // Kaedah JAKIM: Subuh 20°, Isyak 18°, Asar mazhab Syafie
-function times(day,lat,lng){
+function calcTimes(day,lat,lng){
   const tz=-day.getTimezoneOffset()/60,jd=julian(day.getFullYear(),day.getMonth()+1,day.getDate())-lng/360,{decl,eq}=sun(jd),
   noon=12+tz-lng/15-eq,T=a=>acos((-sin(a)-sin(decl)*sin(lat))/(cos(decl)*cos(lat)))/15,
   asrA=-acot(1+tan(Math.abs(lat-decl))),start=new Date(day.getFullYear(),day.getMonth(),day.getDate()).getTime(),
   h={subuh:noon-T(18),syuruk:noon-T(.833),zohor:noon,asar:noon+T(asrA),maghrib:noon+T(.833),isyak:noon+T(18)},o={};
 const ADJ={subuh:1,syuruk:1,zohor:1,asar:1,maghrib:1,isyak:1};for(const k in h)o[k]=new Date(start+Math.round(h[k]*60+ADJ[k])*60000);return o}
+  let SOL=null;
+try{SOL=JSON.parse(localStorage.getItem('sol')||'null')}catch(e){}
+function official(day){
+  if(!SOL||SOL.y!==day.getFullYear()||SOL.m!==day.getMonth()+1)return null;
+  const p=SOL.d[day.getDate()];if(!p)return null;
+  const t=s=>new Date(s*1000);
+  return{subuh:t(p.fajr),syuruk:t(p.syuruk),zohor:t(p.dhuhr),asar:t(p.asr),maghrib:t(p.maghrib),isyak:t(p.isha)}}
+function times(day,lat,lng){return official(day)||calcTimes(day,lat,lng)}
+async function loadSolat(){
+  try{
+    const r=await fetch('https://api.waktusolat.app/v2/solat/gps/'+loc.lat.toFixed(4)+'/'+loc.lng.toFixed(4));
+    if(!r.ok)return;
+    const j=await r.json();if(!j.prayers)return;
+    const d={};j.prayers.forEach(p=>d[p.day]=p);
+    SOL={y:j.year,m:j.month_number,z:j.zone,d};
+    try{localStorage.setItem('sol',JSON.stringify(SOL))}catch(e){}
+    key='';tick();
+  }catch(e){}
+}
 const fmt=d=>{const h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');return (h%12||12)+':'+m+' '+(h<12?'AM':'PM')};
 
 let key='',today={},tomorrow={},yesterday={};
@@ -140,7 +159,7 @@ function locate(){
   navigator.geolocation.getCurrentPosition(p=>{
     loc={lat:p.coords.latitude,lng:p.coords.longitude};
     try{localStorage.setItem('loc',JSON.stringify(loc))}catch(e){}
-    key='';tick();qibla();
+    key='';tick();qibla();loadSolat();
   },()=>{$('note').textContent='Lokasi tidak dibenarkan. Dayakan akses lokasi dalam tetapan pelayar untuk waktu yang tepat.'},{enableHighAccuracy:false,timeout:10000,maximumAge:3600000});
 }
 $('loc').onclick=locate;
@@ -185,7 +204,7 @@ function show(t){if(t!=='solat'&&t!=='qiblat')t='solat';
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.tab});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 tick();qibla();setInterval(tick,1000);show(location.hash.slice(1));
-if(loc.def)locate();
+loadSolat();locate();
 </script>
 </body>
 </html>
