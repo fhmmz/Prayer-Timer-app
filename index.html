@@ -109,8 +109,8 @@ function times(day,lat,lng){
   const tz=-day.getTimezoneOffset()/60,jd=julian(day.getFullYear(),day.getMonth()+1,day.getDate())-lng/360,{decl,eq}=sun(jd),
   noon=12+tz-lng/15-eq,T=a=>acos((-sin(a)-sin(decl)*sin(lat))/(cos(decl)*cos(lat)))/15,
   asrA=-acot(1+tan(Math.abs(lat-decl))),start=new Date(day.getFullYear(),day.getMonth(),day.getDate()).getTime(),
-  h={subuh:noon-T(20),syuruk:noon-T(.833),zohor:noon,asar:noon+T(asrA),maghrib:noon+T(.833),isyak:noon+T(18)},o={};
-  for(const k in h)o[k]=new Date(start+Math.round(h[k]*60)*60000);return o}
+  h={subuh:noon-T(18),syuruk:noon-T(.833),zohor:noon,asar:noon+T(asrA),maghrib:noon+T(.833),isyak:noon+T(18)},o={};
+const ADJ={subuh:1,syuruk:1,zohor:1,asar:1,maghrib:1,isyak:1};for(const k in h)o[k]=new Date(start+Math.round(h[k]*60+ADJ[k])*60000);return o}
 const fmt=d=>{const h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');return (h%12||12)+':'+m+' '+(h<12?'AM':'PM')};
 
 let key='',today={},tomorrow={},yesterday={};
