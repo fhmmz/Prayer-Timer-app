@@ -160,7 +160,7 @@ function locate(){
     loc={lat:p.coords.latitude,lng:p.coords.longitude};
     try{localStorage.setItem('loc',JSON.stringify(loc))}catch(e){}
     key='';tick();qibla();loadSolat();
-  },()=>{$('note').textContent='Lokasi tidak dibenarkan. Dayakan akses lokasi dalam tetapan pelayar untuk waktu yang tepat.'},{enableHighAccuracy:false,timeout:10000,maximumAge:3600000});
+  },e=>{$('note').textContent=e.code===1?'Kebenaran lokasi ditolak oleh aplikasi atau telefon.':e.code===2?'Lokasi tidak tersedia. Hidupkan Lokasi (GPS) pada telefon.':'Mencari lokasi terlalu lama. Cuba lagi di tempat terbuka.'},{enableHighAccuracy:false,timeout:20000,maximumAge:3600000});
 }
 $('loc').onclick=locate;
 
